@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quadro AR – Valamar 26-2132</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --surface:#E4E4DF;      /* RAL 7035 */
+  --surface-2:#F3F3F0;
+  --ink:#1D2023;
+  --ink-2:#55595E;
+  --line:#C3C4BE;
+  --signal:#F2C200;       /* giallo sicurezza */
+  --ok:#2E7D3A;
+  --fault:#C62828;
+  --run:#1F6FB2;
+  --tag:#FFFFFF;
+  --tag-ink:#111;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --font:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-c:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --surface:#25282B;--surface-2:#2E3236;--ink:#ECECE8;--ink-2:#A9ADB1;--line:#43474C;
+    --ok:#5DBB6B;--fault:#EF5350;--run:#5AA6E6;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --surface:#25282B;--surface-2:#2E3236;--ink:#ECECE8;--ink-2:#A9ADB1;--line:#43474C;
+  --ok:#5DBB6B;--fault:#EF5350;--run:#5AA6E6;color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:#000;color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+.app{position:relative;height:100%;display:flex;flex-direction:column}
+
+/* barra superiore */
+.bar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);z-index:5}
+.panel-id{display:flex;flex-direction:column;min-width:0;flex:1}
+.panel-id strong{font-family:var(--font-c);font-weight:700;font-size:19px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel-id span{font-size:13px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ink-2);flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.seg{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;flex:none}
+.seg button{border:0;background:transparent;padding:7px 12px;border-radius:7px;font-family:var(--font-c);font-weight:600;font-size:15px;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+
+/* area camera */
+.stage{position:relative;flex:1;overflow:hidden;background:#000;touch-action:manipulation}
+.stage video,.stage img.src{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(0,0,0,.66);color:#fff;padding:7px 14px;border-radius:20px;font-size:14px;max-width:calc(100% - 28px);text-align:center;pointer-events:none;transition:opacity .2s}
+.hint:empty{opacity:0}
+.toast{position:absolute;left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:15px;max-width:calc(100% - 28px);opacity:0;transition:.25s;pointer-events:none;z-index:4;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* schermata iniziale */
+.start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:28px 22px 36px;background:linear-gradient(180deg,#2b2e31 0%,#121416 100%);color:#F1F1ED;z-index:3}
+.start h1{font-family:var(--font-c);font-size:clamp(34px,9vw,54px);line-height:1.02;margin:0 0 12px;font-weight:700;max-width:12ch}
+.start p{margin:0 0 22px;color:#C9CBC6;max-width:38ch}
+.start .row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:13px 18px;font-family:var(--font-c);font-weight:600;font-size:17px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.primary{background:var(--signal);color:#111;border-color:transparent}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
+.btn[disabled]{opacity:.45;cursor:default}
+.start .err{color:#FFB4A9;margin-top:14px;font-size:14px;min-height:1em}
+.start .tagline{display:inline-block;background:#fff;color:#111;font-family:var(--font-c);font-weight:700;padding:3px 9px;border-radius:3px;margin-bottom:16px;font-size:15px;box-shadow:inset 0 0 0 1px #999}
+
+/* dock */
+.dock{display:flex;gap:10px;padding:10px 14px;background:var(--surface);border-top:1px solid var(--line);z-index:5}
+.dock .btn{flex:1;padding:11px 10px}
+
+/* pannelli a scomparsa */
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;background:var(--surface);color:var(--ink);border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.4);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:6;display:flex;flex-direction:column}
+.sheet.open{transform:none}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 2px;flex:none}
+.sheet .scroll{overflow-y:auto;padding:6px 18px 22px;-webkit-overflow-scrolling:touch}
+.sheet-head{display:flex;align-items:flex-start;gap:12px;margin:6px 0 14px}
+.tag{display:inline-block;background:var(--tag);color:var(--tag-ink);font-family:var(--font-c);font-weight:700;font-size:20px;padding:2px 10px;border-radius:3px;box-shadow:inset 0 0 0 1px #8f8f8f;flex:none}
+.sheet-head h2{margin:0;font-family:var(--font-c);font-size:22px;line-height:1.1}
+.sheet-head p{margin:2px 0 0;color:var(--ink-2);font-size:14px}
+.close{margin-left:auto;border:0;background:var(--surface-2);width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1;flex:none}
+.state{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:10px}
+.state .lamp{width:16px;height:16px;border-radius:50%;flex:none;background:var(--ink-2)}
+.state[data-s="ok"] .lamp{background:var(--ok)}
+.state[data-s="run"] .lamp{background:var(--run)}
+.state[data-s="fault"]{border-color:var(--fault)}
+.state[data-s="fault"] .lamp{background:var(--fault);animation:blink 1s steps(2,start) infinite}
+@media (prefers-reduced-motion:reduce){.state[data-s="fault"] .lamp{animation:none}}
+@keyframes blink{to{opacity:.25}}
+.state b{font-family:var(--font-c);font-size:19px;display:block;line-height:1.1}
+.state small{color:var(--ink-2);font-size:13px}
+.sim{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.sim span{width:100%;font-size:13px;color:var(--ink-2)}
+.sim button{border:1px solid var(--line);background:transparent;border-radius:16px;padding:5px 11px;font-size:14px}
+.sim button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.alert{border-left:4px solid var(--fault);background:color-mix(in srgb,var(--fault) 9%,var(--surface));padding:11px 13px;border-radius:0 10px 10px 0;margin:0 0 16px;font-size:15px}
+.alert strong{display:block;font-family:var(--font-c);font-size:17px;margin-bottom:3px}
+.alert ol{margin:6px 0 0;padding-left:20px}
+h3{font-family:var(--font-c);font-size:17px;margin:18px 0 6px;color:var(--ink)}
+dl{margin:0;display:grid;grid-template-columns:minmax(110px,40%) 1fr;border-top:1px solid var(--line)}
+dt,dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+dt{color:var(--ink-2);padding-right:10px}
+dd{font-weight:500}
+.wire{display:inline-block;background:var(--tag);color:var(--tag-ink);font-family:var(--font-c);font-weight:600;padding:0 6px;border-radius:2px;box-shadow:inset 0 0 0 1px #9a9a9a;margin:0 3px 3px 0;font-size:14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.actions .btn{flex:1 1 160px}
+.foot{font-size:13px;color:var(--ink-2);margin-top:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.chip{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:9px 12px;text-align:left;min-width:110px}
+.chip b{font-family:var(--font-c);font-size:18px;display:block}
+.chip small{font-size:12px;color:var(--ink-2)}
+.chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.place-step{font-size:15px;color:var(--ink-2);margin:0 0 12px}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .8s linear infinite;display:inline-block}
+@keyframes rot{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="panel-id">
+      <strong id="panelName">Quadro non agganciato</strong>
+      <span><i class="dot" id="lockDot"></i><span id="lockText">Inquadra il marker sul quadro</span></span>
+    </div>
+    <div class="seg" role="group" aria-label="Modalità">
+      <button id="mInspect" aria-pressed="true">Ispeziona</button>
+      <button id="mPlace" aria-pressed="false">Posiziona</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <img id="photoImg" class="src" alt="">
+    <canvas id="view" aria-label="Vista della fotocamera con i componenti riconosciuti"></canvas>
+    <div class="hint" id="hint"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <section class="start" id="start">
+      <span class="tagline">26-2132</span>
+      <h1>Manutenzione quadro in AR</h1>
+      <p>Inquadra il marker sul quadro Valamar: l’app riconosce il quadro e ti mostra gli avviatori KM204, KM205 e KM206 con i dati dallo schema e dal datasheet.</p>
+      <div class="row">
+        <button class="btn primary" id="btnCam">Avvia fotocamera</button>
+        <button class="btn ghost" id="btnPhotoStart">Usa una foto</button>
+      </div>
+      <div class="err" id="camErr"></div>
+      <div class="row"><a class="btn primary hidden" id="btnTop" target="_blank" rel="noopener">Apri a schermo intero</a></div>
+    </section>
+
+    <!-- scheda componente -->
+    <section class="sheet" id="sheet" aria-modal="false" role="dialog" aria-labelledby="sTitle">
+      <div class="grab"></div>
+      <div class="scroll" id="sheetBody"></div>
+    </section>
+
+    <!-- pannello posizionamento -->
+    <section class="sheet" id="placeSheet" role="dialog" aria-labelledby="pTitle">
+      <div class="grab"></div>
+      <div class="scroll">
+        <div class="sheet-head">
+          <div><h2 id="pTitle">Posiziona un componente</h2><p>Lo fai una volta sola: la posizione resta salvata per tutti.</p></div>
+          <button class="close" id="placeClose" aria-label="Chiudi">×</button>
+        </div>
+        <div class="chips" id="placeChips"></div>
+        <p class="place-step" id="placeStep">Scegli quale componente vuoi posizionare.</p>
+        <div class="actions" style="margin-top:0">
+          <button class="btn primary" id="btnAuto" disabled>Trova automaticamente</button>
+          <button class="btn" id="btnClearPos" disabled>Cancella posizione</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="dock">
+    <button class="btn" id="btnPhoto">Scatta foto</button>
+    <button class="btn hidden" id="btnLive">Torna al video</button>
+    <a class="btn hidden" id="btnTop2" target="_blank" rel="noopener">Schermo intero</a>
+  </nav>
+</div>
+<input type="file" id="fileIn" accept="image/*" capture="environment" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ---------- dati dal progetto (schema 26-2132 + datasheet) ---------- */
+const PANEL = { markerId: 1, code: "26-2132", name: "Quadro 26-2132", plant: "Valamar, impianto aereo pulito", markerMM: 80 };
+const DS_PDF = null;
+const DS_PAGE = "https://www.phoenixcontact.com/pc/products/2900574";
+const PART = {
+  maker: "Phoenix Contact", model: "ELR H5-I-SC-24DC/500AC-2", item: "2900574",
+  type: "Avviatore ibrido con inversione di marcia (CONTACTRON)",
+  w: 22.5, h: 107, d: 114,
+  specs: [
+    ["Tensione di comando", "24 V DC (19,2–30 V), 40 mA"],
+    ["Tensione di carico", "fino a 500 V AC, 50/60 Hz"],
+    ["Corrente motore", "0,18–2,4 A, regolabile"],
+    ["Classe di sgancio", "10A (IEC 60947-4-2)"],
+    ["Contatto di conferma", "95 / 96 / 97, scambio, 3 A 230 V AC"],
+    ["Segnalazioni", "LED verde alimentazione, giallo stato, rosso errore"],
+    ["Raffreddamento", "20 min (con reset automatico)"],
+    ["Morsetti", "a vite M3, 0,2–2,5 mm², coppia 0,5–0,6 Nm"],
+    ["Dimensioni", "22,5 × 107 × 114 mm"]
+  ]
+};
+const COMPONENTS = {
+  KM204: { title: "Recuperatore 204", sub: "Uscita scarichi piana", sheet: 14, feed: ["FU4", "R9", "S9", "T9"], motor: ["U204","V204","W204"], up: "Y106", down: "Y107", trip: "X010",
+           sensors: [["X405","Sensore alto"],["X406","Sensore basso"],["X407","FTC blocco su braccio"]] },
+  KM205: { title: "Recuperatore 205", sub: "Uscita scarichi spugne", sheet: 14, feed: ["FU4", "R9", "S9", "T9"], motor: ["U205","V205","W205"], up: "Y108", down: "Y109", trip: "X011",
+           sensors: [["X409","Sensore alto"],["X410","Sensore basso"],["X411","FTC blocco su braccio"]] },
+  KM206: { title: "Recuperatore 206", sub: "Ingresso elevatori", sheet: 15, feed: ["FU4", "R9", "S9", "T9"], motor: ["U206","V206","W206"], up: "Y110", down: "Y111", trip: "X012",
+           sensors: [["X413","Sensore alto"],["X414","Sensore basso"],["X415","FTC blocco su braccio"]] }
+};
+const SIGLE = Object.keys(COMPONENTS);
+const DOC_BASE = "quadri/" + PANEL.code + "/componenti";
+
+/* ---------- stato ---------- */
+let mode = "inspect";
+let selected = null;           // sigla in posizionamento
+let positions = {};            // sigla -> {x,y,w,h,metodo}
+let candidates = [];           // proposte del riconoscimento automatico
+const sim = { KM204: "ok", KM205: "ok", KM206: "ok" };
+let marker = null;             // {corners, H, Hinv, seen}
+let source = null, live = false;
+let db = null, sample = null, canSendImages = false;
+let openSigla = null;
+
+/* ---------- elementi ---------- */
+const $ = id => document.getElementById(id);
+const stage = $("stage"), video = $("video"), photoImg = $("photoImg"), canvas = $("view"), ctx = canvas.getContext("2d");
+const dCanvas = document.createElement("canvas"), dCtx = dCanvas.getContext("2d", { willReadFrequently: true });
+
+let detector = null;
+try { detector = new AR.Detector({ dictionaryName: "ARUCO_MIP_36h12", maxHammingDistance: 3 }); }
+catch (e) { $("camErr").textContent = "Il modulo di riconoscimento non si è caricato. Ricarica la pagina."; }
+
+/* ---------- geometria ---------- */
+function solve(A, b) {
+  const n = b.length, M = A.map((r, i) => r.concat([b[i]]));
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const v = M[c][c]; if (Math.abs(v) < 1e-12) return null;
+    for (let k = c; k <= n; k++) M[c][k] /= v;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; if (f) for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map(r => r[n]);
+}
+function homography(P, Q) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = P[i], [u, v] = Q[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  const h = solve(A, b); return h ? h.concat([1]) : null;
+}
+function inv3(m) {
+  const [a,b,c,d,e,f,g,h,i] = m;
+  const A = e*i - f*h, B = -(d*i - f*g), C = d*h - e*g, det = a*A + b*B + c*C;
+  if (Math.abs(det) < 1e-12) return null;
+  return [A/det, -(b*i - c*h)/det, (b*f - c*e)/det, B/det, (a*i - c*g)/det, -(a*f - c*d)/det, C/det, -(a*h - b*g)/det, (a*e - b*d)/det];
+}
+function apply(H, x, y) { const w = H[6]*x + H[7]*y + H[8]; return [(H[0]*x + H[1]*y + H[2]) / w, (H[3]*x + H[4]*y + H[5]) / w]; }
+const HALF = PANEL.markerMM / 2;
+const MARKER_MM = [[-HALF,-HALF],[HALF,-HALF],[HALF,HALF],[-HALF,HALF]];
+
+function detectOn(src, sw, sh) {
+  if (!detector) return null;
+  const dw = Math.min(720, sw), dh = Math.round(sh * dw / sw), k = sw / dw;
+  dCanvas.width = dw; dCanvas.height = dh;
+  dCtx.drawImage(src, 0, 0, dw, dh);
+  let found;
+  try { found = detector.detect(dCtx.getImageData(0, 0, dw, dh)); } catch (e) { return null; }
+  const m = (found || []).find(x => x.id === PANEL.markerId);
+  return m ? m.corners.map(p => [p.x * k, p.y * k]) : null;
+}
+function setMarker(corners) {
+  if (!corners) {
+    if (marker && performance.now() - marker.seen > 700) { marker = null; updateLock(); }
+    return;
+  }
+  let c = corners;
+  if (marker && live) c = corners.map((p, i) => [marker.corners[i][0] * .45 + p[0] * .55, marker.corners[i][1] * .45 + p[1] * .55]);
+  const H = homography(MARKER_MM, c); if (!H) return;
+  const Hinv = inv3(H); if (!Hinv) return;
+  const was = !!marker;
+  marker = { corners: c, H, Hinv, seen: performance.now() };
+  if (!was) updateLock();
+}
+
+/* ---------- sorgente video / foto ---------- */
+function srcSize() {
+  if (!source) return [0, 0];
+  return live ? [video.videoWidth, video.videoHeight] : [photoImg.naturalWidth, photoImg.naturalHeight];
+}
+async function startCamera() {
+  $("camErr").textContent = "";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camFail(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    video.srcObject = stream; await video.play();
+    source = video; live = true; marker = null;
+    $("start").classList.add("hidden"); $("btnPhoto").classList.remove("hidden"); $("btnLive").classList.add("hidden");
+    updateLock();
+  } catch (e) { camFail(e); }
+}
+const framed = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+function encodePos() {
+  const f = v => { const n = Math.round(v * 10); return (n < 0 ? "m" : "") + Math.abs(n); };
+  const parts = ["p"];
+  SIGLE.forEach(k => { const p = positions[k]; if (p) parts.push(k, f(p.x), f(p.y)); });
+  return parts.length > 1 ? parts.join("-") : "";
+}
+function loadHash() {
+  const h = (location.hash || "").slice(1); if (!h.startsWith("p-")) return;
+  const t = h.split("-").slice(1), g = s => (s[0] === "m" ? -1 : 1) * Number(s.replace(/^m/, "")) / 10;
+  for (let i = 0; i + 2 < t.length; i += 3) {
+    if (!SIGLE.includes(t[i])) continue;
+    const x = g(t[i + 1]), y = g(t[i + 2]);
+    if (isFinite(x) && isFinite(y)) positions[t[i]] = { x, y, w: PART.w, h: PART.h, metodo: "link" };
+  }
+  saveLocal();
+}
+function topLink() { const h = encodePos(); return location.href.split("#")[0] + (h ? "#" + h : ""); }
+["btnTop", "btnTop2"].forEach(id => { const a = $(id); const upd = () => { a.href = topLink(); }; a.addEventListener("pointerdown", upd); a.addEventListener("focus", upd); });
+function camFail(e) {
+  const name = (e && e.name) || "";
+  if (framed) {
+    $("camErr").textContent = "La vista di Claude non concede la fotocamera alle pagine incorporate. Apri l’app a schermo intero: il telefono ti chiederà il permesso una sola volta.";
+    ["btnTop", "btnTop2"].forEach(id => { $(id).href = topLink(); $(id).classList.remove("hidden"); });
+  } else if (name === "NotAllowedError") {
+    $("camErr").textContent = "Hai negato l’accesso alla fotocamera. Riattivalo nelle impostazioni del browser per questo sito e riprova.";
+  } else {
+    $("camErr").textContent = "Fotocamera non disponibile su questo dispositivo. Puoi usare una foto.";
+  }
+}
+function stopCamera() {
+  const s = video.srcObject; if (s) s.getTracks().forEach(t => t.stop());
+  video.srcObject = null;
+}
+$("btnCam").onclick = startCamera;
+$("btnPhotoStart").onclick = () => $("fileIn").click();
+$("btnPhoto").onclick = () => $("fileIn").click();
+$("btnLive").onclick = startCamera;
+$("fileIn").onchange = e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  photoImg.onload = () => {
+    stopCamera(); source = photoImg; live = false; marker = null; candidates = [];
+    $("start").classList.add("hidden"); $("btnLive").classList.remove("hidden");
+    const [sw, sh] = srcSize();
+    const c = detectOn(photoImg, sw, sh);
+    if (c) setMarker(c); updateLock();
+    if (!c) toast("Non vedo il marker in questa foto. Rifalla con il marker intero e ben illuminato.");
+  };
+  photoImg.src = url; e.target.value = "";
+};
+
+/* ---------- disegno ---------- */
+let view = { s: 1, ox: 0, oy: 0, cw: 0, ch: 0 };
+function fit() {
+  const r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(r.width * dpr) || canvas.height !== Math.round(r.height * dpr)) {
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const [sw, sh] = srcSize();
+  if (sw) {
+    // video: riempi lo schermo; foto: mostrala intera
+    const s = live ? Math.max(r.width / sw, r.height / sh) : Math.min(r.width / sw, r.height / sh);
+    view = { s, ox: (r.width - sw * s) / 2, oy: (r.height - sh * s) / 2, cw: r.width, ch: r.height };
+  }
+}
+const toScreen = (x, y) => [x * view.s + view.ox, y * view.s + view.oy];
+function mmToScreen(x, y) { const [u, v] = apply(marker.H, x, y); return toScreen(u, v); }
+
+function boxPoints(p) {
+  const w = (p.w || PART.w) / 2, h = (p.h || PART.h) / 2;
+  return [[p.x - w, p.y - h], [p.x + w, p.y - h], [p.x + w, p.y + h], [p.x - w, p.y + h]].map(q => mmToScreen(q[0], q[1]));
+}
+function poly(pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
+function brackets(pts, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let i = 0; i < 4; i++) {
+    const p = pts[i], a = pts[(i + 1) % 4], b = pts[(i + 3) % 4];
+    const seg = q => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, k = Math.min(16, L * .35) / L; return [p[0] + dx * k, p[1] + dy * k]; };
+    const A = seg(a), B = seg(b);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(p[0], p[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+  }
+}
+function tagAt(x, y, text, stateColor) {
+  ctx.font = "700 15px 'Barlow Semi Condensed', 'Arial Narrow', sans-serif";
+  const tw = ctx.measureText(text).width, pad = 7, h = 22, w = tw + pad * 2 + (stateColor ? 14 : 0);
+  const x0 = x - w / 2, y0 = y - h - 6;
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#8f8f8f"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, w, h, 3) : ctx.rect(x0, y0, w, h); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#111"; ctx.textBaseline = "middle"; ctx.fillText(text, x0 + pad, y0 + h / 2 + 1);
+  if (stateColor) { ctx.fillStyle = stateColor; ctx.beginPath(); ctx.arc(x0 + w - pad - 4, y0 + h / 2, 4.5, 0, 7); ctx.fill(); }
+}
+function stateColor(s) { return s === "fault" ? "#E53935" : s.startsWith("run") ? "#2F86D6" : "#3FA34D"; }
+
+function draw() {
+  fit();
+  ctx.clearRect(0, 0, view.cw, view.ch);
+  const [sw, sh] = srcSize();
+  if (!source || !sw) return;
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, view.cw, view.ch);
+  ctx.drawImage(source, view.ox, view.oy, sw * view.s, sh * view.s);
+  if (!marker) return;
+
+  // marker
+  const mc = marker.corners.map(p => toScreen(p[0], p[1]));
+  ctx.setLineDash([]); poly(mc); ctx.strokeStyle = "rgba(242,194,0,.9)"; ctx.lineWidth = 2; ctx.stroke();
+
+  // proposte automatiche
+  ctx.setLineDash([6, 5]);
+  candidates.forEach((c, i) => {
+    const pts = boxPoints(c); poly(pts);
+    ctx.fillStyle = "rgba(242,194,0,.12)"; ctx.fill();
+    ctx.strokeStyle = "#F2C200"; ctx.lineWidth = 2; ctx.stroke();
+    const top = [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+    ctx.setLineDash([]); tagAt(top[0], top[1], c.sigla || ("? " + (i + 1))); ctx.setLineDash([6, 5]);
+  });
+  ctx.setLineDash([]);
+
+  // componenti posizionati
+  SIGLE.forEach(sg => {
+    const p = positions[sg]; if (!p) return;
+    const st = sim[sg], pts = boxPoints(p), active = sg === openSigla || sg === selected;
+    poly(pts);
+    ctx.fillStyle = st === "fault" ? "rgba(229,57,53,.28)" : active ? "rgba(242,194,0,.2)" : "rgba(255,255,255,.08)"; ctx.fill();
+    ctx.strokeStyle = st === "fault" ? "rgba(229,57,53,.95)" : "rgba(255,255,255,.55)"; ctx.lineWidth = 1.5; ctx.stroke();
+    brackets(pts, st === "fault" ? "#FF5A52" : "#F2C200", active ? 4 : 3);
+    const top = [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+    tagAt(top[0], top[1], sg, stateColor(st));
+  });
+}
+
+let lastDet = 0;
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (live && source && video.readyState >= 2 && t - lastDet > 70) {
+    lastDet = t; const [sw, sh] = srcSize(); if (sw) setMarker(detectOn(video, sw, sh));
+  }
+  draw();
+}
+requestAnimationFrame(loop);
+
+/* ---------- interfaccia ---------- */
+function updateLock() {
+  const on = !!marker;
+  $("lockDot").classList.toggle("on", on);
+  $("panelName").textContent = on ? PANEL.name : "Quadro non agganciato";
+  $("lockText").textContent = on ? PANEL.plant : "Inquadra il marker sul quadro";
+  updateHint();
+}
+function updateHint() {
+  let h = "";
+  if (!source) h = "";
+  else if (!marker) h = "Cerca il marker bianco e nero sul quadro";
+  else if (mode === "place" && selected) h = "Tocca il centro di " + selected + " oppure usa Trova automaticamente";
+  else if (mode === "place") h = "Scegli il componente da posizionare";
+  else if (!Object.keys(positions).length) h = "Nessun componente posizionato: passa a Posiziona";
+  else h = "Tocca un componente per i dettagli";
+  $("hint").textContent = h;
+}
+let toastT;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3800); }
+
+function setMode(m) {
+  mode = m;
+  $("mInspect").setAttribute("aria-pressed", m === "inspect");
+  $("mPlace").setAttribute("aria-pressed", m === "place");
+  closeSheet();
+  $("placeSheet").classList.toggle("open", m === "place");
+  if (m !== "place") { selected = null; candidates = []; }
+  renderPlace(); updateHint();
+}
+$("mInspect").onclick = () => setMode("inspect");
+$("mPlace").onclick = () => setMode("place");
+$("placeClose").onclick = () => setMode("inspect");
+
+function renderPlace() {
+  const box = $("placeChips"); box.textContent = "";
+  SIGLE.forEach(sg => {
+    const b = document.createElement("button"); b.className = "chip"; b.setAttribute("aria-pressed", sg === selected);
+    const t = document.createElement("b"); t.textContent = sg;
+    const s = document.createElement("small"); s.textContent = positions[sg] ? "Posizionato" : COMPONENTS[sg].title;
+    b.append(t, s);
+    b.onclick = () => { selected = sg; candidates = []; renderPlace(); updateHint(); };
+    box.appendChild(b);
+  });
+  $("placeStep").textContent = selected
+    ? "Tocca il centro di " + selected + " nell’immagine. La dimensione del riquadro arriva dal datasheet (22,5 × 107 mm)."
+    : "Scegli quale componente vuoi posizionare.";
+  $("btnAuto").disabled = !selected || !sample || !canSendImages;
+  $("btnAuto").title = sample && canSendImages ? "" : "Il riconoscimento automatico non è disponibile in questa vista";
+  $("btnClearPos").disabled = !selected || !positions[selected];
+  $("btnAuto").classList.toggle("hidden", !window.claude);
+}
+
+/* scheda componente */
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function wires(list) { const f = document.createDocumentFragment(); list.forEach(w => f.appendChild(el("span", "wire", w))); return f; }
+function row(dl, k, v) { dl.appendChild(el("dt", null, k)); const dd = el("dd"); if (typeof v === "string") dd.textContent = v; else dd.appendChild(v); dl.appendChild(dd); }
+
+function openSheet(sg) {
+  openSigla = sg;
+  const c = COMPONENTS[sg], st = sim[sg], body = $("sheetBody"); body.textContent = "";
+  const head = el("div", "sheet-head");
+  head.appendChild(el("span", "tag", sg));
+  const ht = el("div"); const h2 = el("h2", null, c.title); h2.id = "sTitle"; ht.append(h2, el("p", null, c.sub + ", foglio " + c.sheet));
+  head.appendChild(ht);
+  const x = el("button", "close", "×"); x.setAttribute("aria-label", "Chiudi"); x.onclick = closeSheet; head.appendChild(x);
+  body.appendChild(head);
+
+  const labels = { ok: ["Pronto", "Nessun allarme, motore fermo"], run: ["In marcia", "Comando attivo da PLC"], fault: ["Scatto termico", "Ingresso " + c.trip + " attivo"] };
+  const runTxt = st === "run-up" ? "salita" : st === "run-down" ? "discesa" : null;
+  const sKey = st.startsWith("run") ? "run" : st;
+  const stBox = el("div", "state"); stBox.dataset.s = sKey;
+  const lamp = el("i", "lamp"); const stt = el("div");
+  stt.append(el("b", null, labels[sKey][0] + (runTxt ? " in " + runTxt : "")), el("small", null, runTxt ? "Uscita " + (runTxt === "salita" ? c.up : c.down) + " attiva" : labels[sKey][1]));
+  stBox.append(lamp, stt); body.appendChild(stBox);
+
+  const simBox = el("div", "sim"); simBox.appendChild(el("span", null, "Stato simulato per la demo"));
+  [["ok", "Pronto"], ["run-up", "Salita"], ["run-down", "Discesa"], ["fault", "Scatto termico"]].forEach(([k, l]) => {
+    const b = el("button", null, l); b.setAttribute("aria-pressed", st === k);
+    b.onclick = () => { sim[sg] = k; openSheet(sg); }; simBox.appendChild(b);
+  });
+  body.appendChild(simBox);
+
+  if (st === "fault") {
+    const a = el("div", "alert");
+    a.appendChild(el("strong", null, "Cosa controllare"));
+    const ol = el("ol");
+    [
+      "LED rosso acceso sul modulo " + sg + ": conferma l’intervento della protezione.",
+      "Assorbimento del motore " + c.motor.join(" ") + " e regolazione della corrente sul modulo (0,18–2,4 A).",
+      "Meccanica del " + c.title.toLowerCase() + ": blocchi o sforzi anomali in " + c.sub.toLowerCase() + ".",
+      "Il ripristino dipende dalla modalità cablata (MAN, RES o AUT); in automatico avviene dopo il raffreddamento di 20 min."
+    ].forEach(t => ol.appendChild(el("li", null, t)));
+    a.appendChild(ol);
+    a.appendChild(el("p", "foot", "Prima di intervenire sul circuito di potenza: sezionare, bloccare e verificare l’assenza di tensione (CEI 11-27)."));
+    body.appendChild(a);
+  }
+
+  body.appendChild(el("h3", null, "Collegamenti da schema"));
+  const dl = el("dl");
+  const feed = document.createDocumentFragment(); feed.appendChild(el("span", "wire", c.feed[0])); feed.appendChild(document.createTextNode(" → ")); feed.appendChild(wires(c.feed.slice(1)));
+  const fd = el("span"); fd.appendChild(feed); row(dl, "Alimentazione", fd);
+  const mo = el("span"); mo.appendChild(wires(c.motor)); row(dl, "Uscita motore", mo);
+  const cu = el("span"); cu.append(wires([c.up]), document.createTextNode(" salita  "), wires([c.down]), document.createTextNode(" discesa")); row(dl, "Comandi PLC", cu);
+  const tr = el("span"); tr.append(wires([c.trip]), document.createTextNode(" scatto termico")); row(dl, "Ingresso PLC", tr);
+  const se = el("span"); c.sensors.forEach(([a, b]) => { se.append(wires([a]), document.createTextNode(b)); se.appendChild(el("br")); }); row(dl, "Sensori campo", se);
+  body.appendChild(dl);
+
+  body.appendChild(el("h3", null, PART.maker + " " + PART.model));
+  body.appendChild(el("p", "foot", PART.type + ", art. " + PART.item));
+  const dl2 = el("dl"); PART.specs.forEach(([k, v]) => row(dl2, k, v)); body.appendChild(dl2);
+
+  const act = el("div", "actions");
+  const ds = el("a", "btn primary", DS_PDF ? "Apri datasheet" : "Scheda prodotto");
+  ds.href = DS_PDF || DS_PAGE; ds.target = "_blank"; ds.rel = "noopener";
+  act.appendChild(ds);
+  if (DS_PDF) { const pg = el("a", "btn", "Pagina Phoenix Contact"); pg.href = DS_PAGE; pg.target = "_blank"; pg.rel = "noopener"; act.appendChild(pg); }
+  const rp = el("button", "btn", "Riposiziona"); rp.onclick = () => { setMode("place"); selected = sg; renderPlace(); updateHint(); };
+  act.appendChild(rp);
+  body.appendChild(act);
+  body.appendChild(el("p", "foot", "Lo stato è simulato. In produzione arriverà dal PLC CJ2M via EtherNet/IP leggendo " + c.up + ", " + c.down + " e " + c.trip + "."));
+
+  $("sheet").classList.add("open"); $("hint").classList.add("hidden");
+  body.parentElement.scrollTop = 0;
+}
+function closeSheet() { $("sheet").classList.remove("open"); openSigla = null; $("hint").classList.remove("hidden"); }
+
+/* ---------- tocco sull’immagine ---------- */
+function tapToMM(ev) {
+  const r = stage.getBoundingClientRect();
+  const sx = (ev.clientX - r.left - view.ox) / view.s, sy = (ev.clientY - r.top - view.oy) / view.s;
+  return apply(marker.Hinv, sx, sy);
+}
+function hit(p, x, y, pad) { const w = (p.w || PART.w) / 2 + pad, h = (p.h || PART.h) / 2 + pad; return Math.abs(x - p.x) <= w && Math.abs(y - p.y) <= h; }
+
+canvas.addEventListener("click", ev => {
+  if (!source) return;
+  if (!marker) { toast("Prima inquadra il marker: serve come riferimento."); return; }
+  const [x, y] = tapToMM(ev);
+  if (mode === "place") {
+    if (!selected) { toast("Scegli prima il componente da posizionare."); return; }
+    const c = candidates.find(c => hit(c, x, y, 6));
+    if (c) { savePos(selected, { x: c.x, y: c.y }, "automatico"); candidates = []; }
+    else savePos(selected, { x, y }, "manuale");
+    toast(selected + " posizionato. Tocca di nuovo per correggere.");
+    renderPlace();
+    return;
+  }
+  const sg = SIGLE.find(s => positions[s] && hit(positions[s], x, y, 5));
+  if (sg) openSheet(sg); else closeSheet();
+});
+
+/* ---------- salvataggio posizioni ---------- */
+function clean(d) {
+  if (!d) return null;
+  const x = Number(d.x), y = Number(d.y), w = Number(d.w) || PART.w, h = Number(d.h) || PART.h;
+  return isFinite(x) && isFinite(y) ? { x, y, w, h, metodo: String(d.metodo || "") } : null;
+}
+function loadLocal() {
+  try { const s = localStorage.getItem("ar-pos-" + PANEL.code); if (s) { const o = JSON.parse(s); SIGLE.forEach(k => { const c = clean(o[k]); if (c) positions[k] = c; }); } } catch (e) {}
+}
+function saveLocal() { try { localStorage.setItem("ar-pos-" + PANEL.code, JSON.stringify(positions)); } catch (e) {} }
+async function savePos(sg, p, metodo) {
+  const rec = { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, w: PART.w, h: PART.h, metodo, aggiornato: Date.now() };
+  positions[sg] = rec; saveLocal(); updateHint();
+  if (db) { try { await db.doc(DOC_BASE + "/" + sg).set(rec); } catch (e) { toast("Salvata solo su questo telefono: non hai i permessi per salvarla per tutti."); } }
+}
+$("btnClearPos").onclick = async () => {
+  if (!selected) return;
+  delete positions[selected]; saveLocal(); renderPlace(); updateHint();
+  if (db) { try { await db.doc(DOC_BASE + "/" + selected).delete(); } catch (e) {} }
+};
+
+/* ---------- riconoscimento automatico ---------- */
+$("btnAuto").onclick = async () => {
+  if (!selected || !sample) return;
+  const [sw, sh] = srcSize(); if (!sw) return;
+  const btn = $("btnAuto"); btn.disabled = true; btn.textContent = ""; btn.append(el("i", "spin"), document.createTextNode(" Cerco " + selected + "…"));
+  try {
+    // fotogramma fisso: marker e immagine coincidono
+    const k = Math.min(1, 1600 / Math.max(sw, sh)), cw = Math.round(sw * k), ch = Math.round(sh * k);
+    const cap = document.createElement("canvas"); cap.width = cw; cap.height = ch; cap.getContext("2d").drawImage(source, 0, 0, cw, ch);
+    const corners = detectOn(cap, cw, ch);
+    if (!corners) { toast("Tieni il marker inquadrato mentre cerco."); return; }
+    const Hc = homography(MARKER_MM, corners), Hci = Hc && inv3(Hc); if (!Hci) return;
+    const blob = await new Promise(r => cap.toBlob(r, "image/jpeg", .85));
+    const prompt =
+`Sei un assistente per la manutenzione di quadri elettrici. L'immagine mostra l'interno di un quadro elettrico.
+Trova gli avviatori ibridi Phoenix Contact CONTACTRON ELR H5-I-SC-24DC/500AC-2: moduli su guida DIN, larghi 22,5 mm e alti 107 mm (stretti e verticali), custodia grigio chiaro, frontale con LED e un piccolo potenziometro di regolazione. Spesso sono affiancati e identici tra loro.
+Il componente cercato ha la sigla "${selected}". Le sigle possibili sono KM204, KM205, KM206: di solito sono su una targhetta bianca sopra, sotto o sul frontale del modulo.
+Per ogni modulo di questo tipo che vedi restituisci il riquadro e la sigla SOLO se la leggi davvero nell'immagine, altrimenti null. Non indovinare la sigla dalla posizione.
+Rispondi solo con JSON in questo formato, coordinate intere da 0 a 1000 rispetto a larghezza e altezza dell'immagine:
+{"candidati":[{"x0":0,"y0":0,"x1":0,"y1":0,"sigla":null,"confidenza":0.0}]}
+Se non vedi moduli di questo tipo restituisci {"candidati":[]}.`;
+    const res = await sample.json(prompt, { images: [blob], modelTier: "default", cache: false });
+    const list = (res && Array.isArray(res.candidati) ? res.candidati : []).slice(0, 12);
+    candidates = list.map(c => {
+      const x0 = +c.x0, y0 = +c.y0, x1 = +c.x1, y1 = +c.y1;
+      if (![x0, y0, x1, y1].every(isFinite)) return null;
+      const [mx, my] = apply(Hci, (x0 + x1) / 2000 * cw, (y0 + y1) / 2000 * ch);
+      const sg = typeof c.sigla === "string" ? c.sigla.toUpperCase().replace(/[^A-Z0-9]/g, "") : null;
+      return isFinite(mx) && isFinite(my) ? { x: mx, y: my, w: PART.w, h: PART.h, sigla: SIGLE.includes(sg) ? sg : null } : null;
+    }).filter(Boolean);
+    const match = candidates.find(c => c.sigla === selected);
+    if (match) {
+      savePos(selected, match, "automatico");
+      candidates = candidates.filter(c => c !== match && !positions[c.sigla]);
+      toast("Trovato " + selected + " leggendo la targhetta. Controlla il riquadro.");
+    } else if (candidates.length) {
+      toast("Vedo " + candidates.length + (candidates.length === 1 ? " modulo" : " moduli") + " di questo tipo ma non leggo la sigla: tocca quello giusto.");
+    } else {
+      toast("Non trovo il modulo. Avvicinati, oppure tocca tu il componente.");
+    }
+    renderPlace();
+  } catch (e) {
+    const code = e && e.code;
+    if (code === "not_granted") { sample = null; toast("Riconoscimento automatico non autorizzato: tocca tu il componente."); }
+    else if (code === "rate_limited") toast("Troppe richieste ravvicinate: riprova tra poco.");
+    else toast("Il riconoscimento non ha risposto. Tocca tu il componente.");
+  } finally {
+    btn.textContent = "Trova automaticamente"; renderPlace();
+  }
+};
+
+/* ---------- capability ---------- */
+loadLocal(); loadHash(); renderPlace(); updateHint();
+if (window.claude && typeof window.claude.use === "function") {
+  claude.use("db").then(d => {
+    if (!d) return; db = d;
+    db.collection(DOC_BASE).onSnapshot(snap => {
+      const next = {};
+      (snap.docs || []).forEach(doc => { if (SIGLE.includes(doc.id)) { const c = clean(doc.data()); if (c) next[doc.id] = c; } });
+      positions = next; saveLocal(); renderPlace(); updateHint();
+    }, () => {});
+  });
+  claude.use("sample").then(async s => {
+    if (!s) return; sample = s;
+    try { const lim = await s.limits(); canSendImages = !!(lim && lim.images); } catch (e) { canSendImages = false; }
+    renderPlace();
+  });
+}
+window.addEventListener("resize", fit);
+})();
+</script>
+</body>
+</html>
