@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Quadro AR – 26-2132</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --surface:#E4E4DF;--surface-2:#F3F3F0;--ink:#1D2023;--ink-2:#55595E;--line:#C3C4BE;
+  --signal:#F2C200;--ok:#2E7D3A;--fault:#C62828;--run:#1F6FB2;
+  --font:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-c:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--surface:#25282B;--surface-2:#2E3236;--ink:#ECECE8;--ink-2:#A9ADB1;--line:#43474C;--ok:#5DBB6B;--fault:#EF5350;--run:#5AA6E6;color-scheme:dark}
+}
+:root[data-theme="dark"]{--surface:#25282B;--surface-2:#2E3236;--ink:#ECECE8;--ink-2:#A9ADB1;--line:#43474C;--ok:#5DBB6B;--fault:#EF5350;--run:#5AA6E6;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#000;color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+.hidden{display:none!important}
+
+#video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#overlay{position:fixed;inset:0;width:100%;height:100%;touch-action:manipulation}
+
+/* elementi flottanti */
+.top{position:fixed;left:0;right:0;top:0;padding:calc(var(--st) + 10px) 12px 0;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:4}
+.pill{pointer-events:auto;display:flex;align-items:center;gap:8px;background:rgba(20,22,24,.72);color:#fff;padding:8px 13px;border-radius:20px;font-size:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100% - 60px)}
+.pill b{font-family:var(--font-c);font-size:16px;font-weight:700;white-space:nowrap}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.dot{width:9px;height:9px;border-radius:50%;background:#8a8f94;flex:none}
+.dot.on{background:#4CC163;box-shadow:0 0 0 3px rgba(76,193,99,.3)}
+.icon-btn{pointer-events:auto;margin-left:auto;width:40px;height:40px;border-radius:50%;border:0;background:rgba(20,22,24,.72);color:#fff;display:grid;place-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.banner{position:fixed;left:12px;right:12px;top:calc(var(--st) + 60px);z-index:4;background:var(--signal);color:#111;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.banner button{margin-left:auto;border:0;background:rgba(0,0,0,.12);border-radius:8px;padding:6px 10px;font-weight:600}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .8s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+.reticle{position:fixed;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;z-index:2;opacity:.9}
+.reticle::before,.reticle::after{content:"";position:absolute;inset:0;border:2px solid var(--signal);border-radius:6px;clip-path:polygon(0 0,30% 0,30% 4px,4px 4px,4px 30%,0 30%,0 0,70% 0,100% 0,100% 30%,calc(100% - 4px) 30%,calc(100% - 4px) 4px,70% 4px,70% 0,100% 70%,100% 100%,70% 100%,70% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 70%,100% 70%,0 70%,4px 70%,4px calc(100% - 4px),30% calc(100% - 4px),30% 100%,0 100%)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 118px);background:rgba(20,22,24,.72);color:#fff;padding:7px 14px;border-radius:18px;font-size:14px;max-width:calc(100% - 28px);text-align:center;pointer-events:none;z-index:3;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hint:empty{display:none}
+
+.dock{position:fixed;left:0;right:0;bottom:0;padding:0 16px calc(var(--sb) + 18px);display:flex;align-items:center;justify-content:space-between;z-index:4;pointer-events:none}
+.side{pointer-events:auto;width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:#fff;font-size:12px;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.side i{width:48px;height:48px;border-radius:50%;background:rgba(20,22,24,.72);display:grid;place-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.shutter{pointer-events:auto;width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:var(--signal);color:#111;font-family:var(--font-c);font-weight:700;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.4);display:grid;place-items:center;line-height:1.05;text-align:center}
+.shutter[disabled],.side[disabled]{opacity:.5}
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 118px);transform:translate(-50%,10px);background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:15px;width:max-content;max-width:calc(100% - 28px);opacity:0;transition:.25s;pointer-events:none;z-index:7;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* schermata iniziale */
+.start{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:flex-end;padding:28px 22px calc(var(--sb) + 36px);background:linear-gradient(180deg,#2b2e31 0%,#121416 100%);color:#F1F1ED}
+.start h1{font-family:var(--font-c);font-size:clamp(34px,9vw,54px);line-height:1.02;margin:0 0 12px;font-weight:700;max-width:12ch}
+.start p{margin:0 0 22px;color:#C9CBC6;max-width:40ch}
+.tagline{display:inline-block;align-self:flex-start;background:#fff;color:#111;font-family:var(--font-c);font-weight:700;padding:3px 9px;border-radius:3px;margin-bottom:16px;font-size:15px;box-shadow:inset 0 0 0 1px #999}
+.err{color:#FFB4A9;margin-top:14px;font-size:14px;min-height:1em}
+.btn{border-radius:10px;padding:12px 18px;font-family:var(--font-c);font-weight:600;font-size:17px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.primary{background:var(--signal);color:#111;border-color:transparent}
+.btn.danger{color:var(--fault)}
+
+/* scheda */
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:62%;background:var(--surface);color:var(--ink);border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.4);transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);z-index:6;display:flex;flex-direction:column}
+.sheet.open{transform:none}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 2px;flex:none}
+.sheet .scroll{overflow-y:auto;padding:4px 18px calc(var(--sb) + 22px);-webkit-overflow-scrolling:touch}
+.head{display:flex;align-items:flex-start;gap:12px;margin:6px 0 12px}
+.tag{display:inline-block;background:#fff;color:#111;font-family:var(--font-c);font-weight:700;font-size:20px;padding:2px 10px;border-radius:3px;box-shadow:inset 0 0 0 1px #8f8f8f;flex:none}
+.head h2{margin:0;font-family:var(--font-c);font-size:22px;line-height:1.1}
+.head p{margin:2px 0 0;color:var(--ink-2);font-size:14px}
+.close{margin-left:auto;border:0;background:var(--surface-2);width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1;flex:none}
+.state{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:10px}
+.state .lamp{width:16px;height:16px;border-radius:50%;flex:none;background:var(--ink-2)}
+.state[data-s="ok"] .lamp{background:var(--ok)}
+.state[data-s="run"] .lamp{background:var(--run)}
+.state[data-s="fault"]{border-color:var(--fault)}
+.state[data-s="fault"] .lamp{background:var(--fault);animation:blink 1s steps(2,start) infinite}
+@media (prefers-reduced-motion:reduce){.state[data-s="fault"] .lamp,.spin{animation:none}}
+@keyframes blink{to{opacity:.25}}
+.state b{font-family:var(--font-c);font-size:18px;display:block;line-height:1.1}
+.state small{color:var(--ink-2);font-size:13px}
+.sim{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.sim span{width:100%;font-size:13px;color:var(--ink-2)}
+.sim button{border:1px solid var(--line);background:transparent;border-radius:16px;padding:5px 11px;font-size:14px}
+.sim button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.note{border-left:4px solid var(--signal);background:var(--surface-2);padding:10px 12px;border-radius:0 10px 10px 0;margin:0 0 12px;font-size:15px}
+.alert{border-left:4px solid var(--fault);background:color-mix(in srgb,var(--fault) 9%,var(--surface));padding:10px 12px;border-radius:0 10px 10px 0;margin:0 0 12px;font-size:15px}
+.note strong,.alert strong{display:block;font-family:var(--font-c);font-size:17px;margin-bottom:3px}
+.note ul,.alert ol{margin:6px 0 0;padding-left:20px}
+h3{font-family:var(--font-c);font-size:17px;margin:16px 0 6px}
+dl{margin:0;display:grid;grid-template-columns:minmax(110px,40%) 1fr;border-top:1px solid var(--line)}
+dt,dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+dt{color:var(--ink-2);padding-right:10px}
+dd{font-weight:500}
+.wire{display:inline-block;background:#fff;color:#111;font-family:var(--font-c);font-weight:600;padding:0 6px;border-radius:2px;box-shadow:inset 0 0 0 1px #9a9a9a;margin:0 3px 3px 0;font-size:14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.actions .btn{flex:1 1 150px}
+.foot{font-size:13px;color:var(--ink-2);margin-top:14px}
+label.field{display:block;margin:0 0 14px}
+label.field span{display:block;font-size:14px;color:var(--ink-2);margin-bottom:4px}
+label.field input,label.field select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2)}
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<canvas id="overlay" aria-label="Componenti riconosciuti sopra l’immagine della fotocamera"></canvas>
+<div class="reticle hidden" id="reticle"></div>
+
+<div class="top">
+  <div class="pill"><i class="dot" id="lockDot"></i><b id="pillTitle">26-2132</b><span id="pillText">Cerca il marker</span></div>
+  <button class="icon-btn" id="btnSettings" aria-label="Impostazioni">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</div>
+<div class="banner hidden" id="banner"><i class="spin" id="bannerSpin"></i><span id="bannerText"></span><button id="bannerBtn" class="hidden">Annulla</button></div>
+<div class="hint" id="hint"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<nav class="dock">
+  <button class="side" id="btnConfig"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 3v18M14 3v18M3 9h5M14 9h7"/></svg></i>Configura quadro</button>
+  <button class="shutter" id="btnIdentify">Identifica</button>
+  <button class="side" id="btnUpload"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 8"/></svg></i>Configura da foto</button>
+</nav>
+
+<section class="start" id="start">
+  <span class="tagline">26-2132</span>
+  <h1>Manutenzione quadro in AR</h1>
+  <p>Inquadra il marker per vedere i componenti del quadro Valamar. Avvicinati a un componente e premi Identifica: funziona anche senza marker e su qualsiasi quadro.</p>
+  <div><button class="btn primary" id="btnCam">Avvia fotocamera</button></div>
+  <div class="err" id="camErr"></div>
+</section>
+
+<section class="sheet" id="sheet" role="dialog" aria-labelledby="sTitle"><div class="grab"></div><div class="scroll" id="sheetBody"></div></section>
+
+<section class="sheet" id="settings" role="dialog" aria-labelledby="setTitle">
+  <div class="grab"></div>
+  <div class="scroll">
+    <div class="head"><div><h2 id="setTitle">Impostazioni</h2><p>Il riconoscimento automatico usa le API di Claude.</p></div><button class="close" id="setClose" aria-label="Chiudi">×</button></div>
+    <label class="field"><span>Chiave API Anthropic</span><input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+    <label class="field"><span>Modello</span>
+      <select id="model">
+        <option value="claude-sonnet-5-5">Claude Sonnet 5.5, più veloce</option>
+        <option value="claude-opus-5-5">Claude Opus 5.5, più preciso</option>
+      </select>
+    </label>
+    <p class="foot" style="margin-top:0">La chiave resta salvata solo su questo telefono. Va bene per un test personale; per l’uso in azienda le richieste passeranno da un vostro server.</p>
+    <div class="actions">
+      <button class="btn primary" id="setSave">Salva</button>
+      <button class="btn danger" id="setReset">Cancella configurazione quadro</button>
+    </div>
+    <p class="foot" id="setInfo"></p>
+  </div>
+</section>
+
+<input type="file" id="fileIn" accept="image/*" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ================= dati dal progetto 26-2132 ================= */
+const PANEL = { markerId: 1, code: "26-2132", name: "Valamar, impianto aereo pulito", markerMM: 80 };
+const STORE = "quadro-ar-v2-" + PANEL.code;
+const PHOENIX_ELR = {
+  maker: "Phoenix Contact", model: "ELR H5-I-SC-24DC/500AC-2", item: "2900574",
+  type: "Avviatore ibrido con inversione di marcia (CONTACTRON)",
+  link: "https://www.phoenixcontact.com/pc/products/2900574",
+  specs: [
+    ["Tensione di comando", "24 V DC (19,2–30 V), 40 mA"],
+    ["Tensione di carico", "fino a 500 V AC, 50/60 Hz"],
+    ["Corrente motore", "0,18–2,4 A, regolabile"],
+    ["Classe di sgancio", "10A (IEC 60947-4-2)"],
+    ["Contatto di conferma", "95 / 96 / 97, scambio, 3 A 230 V AC"],
+    ["Segnalazioni", "LED verde alimentazione, giallo stato, rosso errore"],
+    ["Raffreddamento", "20 min (con reset automatico)"],
+    ["Morsetti", "a vite M3, 0,2–2,5 mm², coppia 0,5–0,6 Nm"],
+    ["Dimensioni", "22,5 × 107 × 114 mm"]
+  ]
+};
+const rec = (title, sub, sheet, io, extra) => Object.assign({ title, sub, sheet, io }, extra || {});
+const SCHEMA = {
+  IG:    rec("Interruttore generale", "Alimentazione quadro 400 V", "9", []),
+  KAUX:  rec("Contattore ausiliari", "Sicurezze ausiliari", "9, 20", [["Sicurezza inserita", ["X000"]], ["Ripristino", ["RA"]]]),
+  KM4:   rec("Contattore di linea", "Elevatore 4", "10, 21", [["Sicurezza inserita", ["X001"]], ["Serratura cancello", ["X002"]]]),
+  KM5:   rec("Contattore di linea", "Elevatore 5", "10, 22", [["Sicurezza inserita", ["X003"]], ["Serratura cancello", ["X004"]]]),
+  KM6:   rec("Contattore di linea", "Elevatore 6", "10, 23", [["Sicurezza inserita", ["X005"]], ["Serratura cancello", ["X006"]]]),
+  INV4:  rec("Inverter", "Elevatore 4", "11", [["Protezione", ["FU1"]], ["Uscita motore", ["U4","V4","W4"]], ["Comandi PLC", ["Y010 salita","Y011 discesa","Y012 rallent.","Y013 freno"]], ["Scatto termico", ["X007"]]], { trip: "X007" }),
+  INV5:  rec("Inverter", "Elevatore 5", "12", [["Protezione", ["FU2"]], ["Uscita motore", ["U5","V5","W5"]], ["Comandi PLC", ["Y014 salita","Y015 discesa","Y100 rallent.","Y101 freno"]], ["Scatto termico", ["X008"]]], { trip: "X008" }),
+  INV6:  rec("Inverter", "Elevatore 6", "13", [["Protezione", ["FU3"]], ["Uscita motore", ["U6","V6","W6"]], ["Comandi PLC", ["Y102 salita","Y103 discesa","Y104 rallent.","Y105 freno"]], ["Scatto termico", ["X009"]]], { trip: "X009" }),
+  FU1:   rec("Protezione", "Inverter elevatore 4", "11", []),
+  FU2:   rec("Protezione", "Inverter elevatore 5", "12", []),
+  FU3:   rec("Protezione", "Inverter elevatore 6", "13", []),
+  FU4:   rec("Protezione", "Recuperatori 204, 205, 206", "14", [["Linea a valle", ["R9","S9","T9"]]]),
+  FU5:   rec("Protezione", "Nastri 264, 266, 268, 270, 272", "16", [["Linea a valle", ["R10","S10","T10"]]]),
+  FU6:   rec("Protezione", "Presa quadro", "19", []),
+  KM204: rec("Recuperatore 204", "Uscita scarichi piana", "14", [["Alimentazione", ["FU4","R9","S9","T9"]], ["Uscita motore", ["U204","V204","W204"]], ["Comandi PLC", ["Y106 salita","Y107 discesa"]], ["Scatto termico", ["X010"]], ["Sensori", ["X405 alto","X406 basso","X407 blocco braccio"]]], { trip: "X010", part: PHOENIX_ELR }),
+  KM205: rec("Recuperatore 205", "Uscita scarichi spugne", "14", [["Alimentazione", ["FU4","R9","S9","T9"]], ["Uscita motore", ["U205","V205","W205"]], ["Comandi PLC", ["Y108 salita","Y109 discesa"]], ["Scatto termico", ["X011"]], ["Sensori", ["X409 alto","X410 basso","X411 blocco braccio"]]], { trip: "X011", part: PHOENIX_ELR }),
+  KM206: rec("Recuperatore 206", "Ingresso elevatori", "15", [["Alimentazione", ["FU4","R9","S9","T9"]], ["Uscita motore", ["U206","V206","W206"]], ["Comandi PLC", ["Y110 salita","Y111 discesa"]], ["Scatto termico", ["X012"]], ["Sensori", ["X413 alto","X414 basso","X415 blocco braccio"]]], { trip: "X012", part: PHOENIX_ELR }),
+  KM264: rec("Nastro 264", "Sotto scarico 11", "16", [["Alimentazione", ["FU5"]], ["Uscita motore", ["U264","V264","W264"]], ["Comando PLC", ["Y112"]], ["Scatto termico", ["X013"]]], { trip: "X013" }),
+  KM266: rec("Nastro 266", "Sotto scarico 10", "16", [["Alimentazione", ["FU5"]], ["Uscita motore", ["U266","V266","W266"]], ["Comando PLC", ["Y113"]], ["Scatto termico", ["X014"]]], { trip: "X014" }),
+  KM268: rec("Nastro 268", "Sotto scarico 9", "17", [["Alimentazione", ["FU5"]], ["Uscita motore", ["U268","V268","W268"]], ["Comando PLC", ["Y114"]], ["Scatto termico", ["X015"]]], { trip: "X015" }),
+  KM270: rec("Nastro 270", "Sotto scarico 8", "17", [["Alimentazione", ["FU5"]], ["Uscita motore", ["U270","V270","W270"]], ["Comando PLC", ["Y115"]], ["Scatto termico", ["X100"]]], { trip: "X100" }),
+  KM272: rec("Nastro 272", "Sotto scarico 7", "18", [["Alimentazione", ["FU5"]], ["Uscita motore", ["U272","V272","W272"]], ["Comando PLC", ["Y200"]], ["Scatto termico", ["X101"]]], { trip: "X101" }),
+  ALIM1: rec("Alimentatore 24 V DC", "Ingresso 400 V AC", "19", []),
+  ALIM2: rec("Alimentatore 24 V DC", "Ingresso 400 V AC", "19", []),
+  KAC4:  rec("Relè apertura cancello", "Elevatore 4", "21, 33", [["Comando PLC", ["Y007"]]]),
+  KAC5:  rec("Relè apertura cancello", "Elevatore 5", "22, 33", [["Comando PLC", ["Y008"]]]),
+  KAC6:  rec("Relè apertura cancello", "Elevatore 6", "23, 33", [["Comando PLC", ["Y009"]]]),
+  KA1:   rec("Relè conferma scarico", "Essiccatoio per elevatore 4", "35", [["Comando PLC", ["Y201"]]]),
+  KA2:   rec("Relè conferma scarico", "Essiccatoio per elevatore 5", "35", [["Comando PLC", ["Y202"]]]),
+  KA3:   rec("Relè conferma scarico", "Essiccatoio per elevatore 6", "35", [["Comando PLC", ["Y203"]]]),
+  PLC:   rec("PLC Omron CJ2M-CPU35", "Moduli X000–X600, Y000–Y400, EtherNet/IP", "24, 25", [])
+};
+const SIGLE = Object.keys(SCHEMA);
+const normSigla = s => typeof s === "string" ? s.toUpperCase().replace(/[^A-Z0-9]/g, "") : "";
+const inSchema = s => SIGLE.includes(normSigla(s));
+
+/* ================= stato ================= */
+let items = [];                 // componenti del quadro nel sistema del marker (mm)
+let marker = null;              // {corners (px video), H, Hinv, seen}
+let running = false, busy = false, fixing = null, openId = null;
+const sim = {};
+const settings = { key: "", model: "claude-sonnet-5-5" };
+
+const $ = id => document.getElementById(id);
+const video = $("video"), overlay = $("overlay"), octx = overlay.getContext("2d");
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORE) || "{}"); if (Array.isArray(s.items)) items = s.items.filter(validItem); } catch (e) {}
+  try { settings.key = localStorage.getItem("quadro-ar-key") || ""; settings.model = localStorage.getItem("quadro-ar-model") || settings.model; } catch (e) {}
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify({ items })); } catch (e) {} }
+function validItem(i) { return i && ["x","y","w","h"].every(k => isFinite(i[k])) && i.w > 0 && i.h > 0; }
+
+/* ================= geometria ================= */
+function solve(A, b) {
+  const n = b.length, M = A.map((r, i) => r.concat([b[i]]));
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const v = M[c][c]; if (Math.abs(v) < 1e-12) return null;
+    for (let k = c; k <= n; k++) M[c][k] /= v;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; if (f) for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map(r => r[n]);
+}
+function homography(P, Q) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = P[i], [u, v] = Q[i];
+    A.push([x, y, 1, 0, 0, 0, -u*x, -u*y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v*x, -v*y]); b.push(v); }
+  const h = solve(A, b); return h ? h.concat([1]) : null;
+}
+function inv3(m) {
+  const [a,b,c,d,e,f,g,h,i] = m, A = e*i-f*h, B = -(d*i-f*g), C = d*h-e*g, det = a*A+b*B+c*C;
+  if (Math.abs(det) < 1e-12) return null;
+  return [A/det, -(b*i-c*h)/det, (b*f-c*e)/det, B/det, (a*i-c*g)/det, -(a*f-c*d)/det, C/det, -(a*h-b*g)/det, (a*e-b*d)/det];
+}
+const apply = (H, x, y) => { const w = H[6]*x + H[7]*y + H[8]; return [(H[0]*x + H[1]*y + H[2]) / w, (H[3]*x + H[4]*y + H[5]) / w]; };
+const HALF = PANEL.markerMM / 2, MARKER_MM = [[-HALF,-HALF],[HALF,-HALF],[HALF,HALF],[-HALF,HALF]];
+function poseFrom(corners) { const H = homography(MARKER_MM, corners); const Hinv = H && inv3(H); return Hinv ? { H, Hinv } : null; }
+
+/* ================= riconoscimento marker in un worker ================= */
+const CDN = "https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/";
+let worker = null, workerBusy = false, mainDetector = null;
+try { mainDetector = new AR.Detector({ dictionaryName: "ARUCO_MIP_36h12", maxHammingDistance: 3 }); } catch (e) {}
+try {
+  const code = `importScripts("${CDN}cv.js","${CDN}aruco.js");
+    const det = new AR.Detector({dictionaryName:"ARUCO_MIP_36h12",maxHammingDistance:3});
+    onmessage = e => { const d = e.data; let out = null;
+      try { const m = det.detect({width:d.w,height:d.h,data:new Uint8ClampedArray(d.buf)}).find(x => x.id === ${PANEL.markerId});
+        if (m) out = m.corners.map(p => [p.x, p.y]); } catch (err) {}
+      postMessage({corners: out, k: d.k}); };`;
+  worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+  worker.onmessage = e => { workerBusy = false; onDetection(e.data.corners ? e.data.corners.map(p => [p[0] * e.data.k, p[1] * e.data.k]) : null); };
+  worker.onerror = () => { worker = null; workerBusy = false; };
+} catch (e) { worker = null; }
+
+const small = document.createElement("canvas"), sctx = small.getContext("2d", { willReadFrequently: true });
+function detectOnImage(src, sw, sh, maxW) {
+  const dw = Math.min(maxW, sw), dh = Math.round(sh * dw / sw), k = sw / dw;
+  small.width = dw; small.height = dh; sctx.drawImage(src, 0, 0, dw, dh);
+  return { data: sctx.getImageData(0, 0, dw, dh), k };
+}
+function detectNow(src, sw, sh) {
+  if (!mainDetector) return null;
+  const { data, k } = detectOnImage(src, sw, sh, 1000);
+  const m = mainDetector.detect(data).find(x => x.id === PANEL.markerId);
+  return m ? m.corners.map(p => [p.x * k, p.y * k]) : null;
+}
+let lastSend = 0;
+function tick(t) {
+  requestAnimationFrame(tick);
+  if (!running || video.readyState < 2) return;
+  if (t - lastSend > 110 && !(worker && workerBusy)) {
+    lastSend = t;
+    const sw = video.videoWidth, sh = video.videoHeight; if (!sw) return;
+    const { data, k } = detectOnImage(video, sw, sh, 480);
+    if (worker) { workerBusy = true; worker.postMessage({ w: data.width, h: data.height, buf: data.data.buffer, k }, [data.data.buffer]); }
+    else if (mainDetector) { const m = mainDetector.detect(data).find(x => x.id === PANEL.markerId); onDetection(m ? m.corners.map(p => [p.x * k, p.y * k]) : null); }
+  }
+  if (marker && performance.now() - marker.seen > 600) { marker = null; updateStatus(); draw(); }
+}
+function onDetection(c) {
+  if (!c) return;
+  if (marker) c = c.map((p, i) => [marker.corners[i][0] * .4 + p[0] * .6, marker.corners[i][1] * .4 + p[1] * .6]);
+  const pose = poseFrom(c); if (!pose) return;
+  const was = !!marker;
+  marker = { corners: c, H: pose.H, Hinv: pose.Hinv, seen: performance.now() };
+  if (!was) updateStatus();
+  draw();
+}
+
+/* ================= disegno sovrapposto ================= */
+let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0 };
+function fit() {
+  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  if (overlay.width !== Math.round(w * dpr)) { overlay.width = Math.round(w * dpr); overlay.height = Math.round(h * dpr); }
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sw = video.videoWidth || 1, sh = video.videoHeight || 1, s = Math.max(w / sw, h / sh);
+  view = { s, ox: (w - sw * s) / 2, oy: (h - sh * s) / 2, w, h };
+}
+const toScreen = (x, y) => [x * view.s + view.ox, y * view.s + view.oy];
+const mm2s = (x, y) => { const p = apply(marker.H, x, y); return toScreen(p[0], p[1]); };
+function quad(i) { const w = i.w / 2, h = i.h / 2; return [[i.x-w,i.y-h],[i.x+w,i.y-h],[i.x+w,i.y+h],[i.x-w,i.y+h]].map(p => mm2s(p[0], p[1])); }
+function path(p) { octx.beginPath(); p.forEach((q, i) => i ? octx.lineTo(q[0], q[1]) : octx.moveTo(q[0], q[1])); octx.closePath(); }
+function brackets(p, color, lw) {
+  octx.strokeStyle = color; octx.lineWidth = lw; octx.lineCap = "round"; octx.lineJoin = "round";
+  for (let i = 0; i < 4; i++) {
+    const c = p[i], a = p[(i + 1) % 4], b = p[(i + 3) % 4];
+    const seg = q => { const dx = q[0]-c[0], dy = q[1]-c[1], L = Math.hypot(dx, dy) || 1, k = Math.min(14, L * .35) / L; return [c[0]+dx*k, c[1]+dy*k]; };
+    const A = seg(a), B = seg(b); octx.beginPath(); octx.moveTo(A[0], A[1]); octx.lineTo(c[0], c[1]); octx.lineTo(B[0], B[1]); octx.stroke();
+  }
+}
+function tag(x, y, text, dot) {
+  octx.font = "700 13px 'Barlow Semi Condensed','Arial Narrow',sans-serif";
+  const tw = octx.measureText(text).width, pad = 5, h = 19, w = tw + pad * 2 + (dot ? 12 : 0), x0 = x - w / 2, y0 = y - h - 4;
+  octx.fillStyle = "#fff"; octx.strokeStyle = "#8f8f8f"; octx.lineWidth = 1;
+  octx.beginPath(); octx.roundRect ? octx.roundRect(x0, y0, w, h, 3) : octx.rect(x0, y0, w, h); octx.fill(); octx.stroke();
+  octx.fillStyle = "#111"; octx.textBaseline = "middle"; octx.fillText(text, x0 + pad, y0 + h / 2 + 1);
+  if (dot) { octx.fillStyle = dot; octx.beginPath(); octx.arc(x0 + w - pad - 3, y0 + h / 2, 4, 0, 7); octx.fill(); }
+}
+const stColor = s => s === "fault" ? "#E53935" : (s || "").startsWith("run") ? "#2F86D6" : "#3FA34D";
+function draw() {
+  fit(); octx.clearRect(0, 0, view.w, view.h);
+  if (!marker) return;
+  path(marker.corners.map(p => toScreen(p[0], p[1]))); octx.strokeStyle = "rgba(242,194,0,.85)"; octx.lineWidth = 2; octx.stroke();
+  items.forEach(i => {
+    const p = quad(i), sg = normSigla(i.sigla), st = sim[sg] || "ok", active = i.id === openId || (fixing && fixing.id === i.id);
+    const fault = st === "fault";
+    path(p); octx.fillStyle = fault ? "rgba(229,57,53,.28)" : active ? "rgba(242,194,0,.22)" : "rgba(255,255,255,.07)"; octx.fill();
+    octx.strokeStyle = fault ? "rgba(229,57,53,.95)" : "rgba(255,255,255,.5)"; octx.lineWidth = 1.2; octx.stroke();
+    brackets(p, fault ? "#FF5A52" : sg && inSchema(sg) ? "#F2C200" : "#FFFFFF", active ? 3.5 : 2.5);
+    const top = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
+    tag(top[0], top[1], sg || shortType(i.tipo), sg && SCHEMA[sg] && SCHEMA[sg].trip ? stColor(st) : null);
+  });
+}
+function shortType(t) { t = String(t || "?"); return t.length > 14 ? t.slice(0, 13) + "…" : t; }
+
+/* ================= interfaccia ================= */
+function updateStatus() {
+  $("lockDot").classList.toggle("on", !!marker);
+  $("pillText").textContent = marker ? (items.length ? items.length + " componenti" : "Quadro da configurare") : "Cerca il marker";
+  $("reticle").classList.toggle("hidden", !!marker || !running);
+  let h = "";
+  if (!running) h = "";
+  else if (fixing) h = "";
+  else if (!marker) h = "Nessun marker: avvicinati a un componente e premi Identifica";
+  else if (!items.length) h = "Premi Configura quadro: trovo io i componenti";
+  else h = "Tocca un componente per i dettagli";
+  $("hint").textContent = busy ? "" : h;
+}
+let toastT;
+function toast(m, ms) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms || 4000); }
+function banner(text, opts) {
+  const b = $("banner");
+  if (!text) { b.classList.add("hidden"); return; }
+  $("bannerText").textContent = text; $("bannerSpin").classList.toggle("hidden", !(opts && opts.spin));
+  const btn = $("bannerBtn"); btn.classList.toggle("hidden", !(opts && opts.onCancel)); btn.onclick = opts && opts.onCancel || null;
+  b.classList.remove("hidden");
+}
+function setBusy(on, text) {
+  busy = on; ["btnConfig", "btnIdentify", "btnUpload"].forEach(id => $(id).disabled = on);
+  banner(on ? text : null, { spin: true }); updateStatus();
+}
+
+async function startCamera() {
+  $("camErr").textContent = "";
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    video.srcObject = stream; await video.play();
+    running = true; $("start").classList.add("hidden"); fit(); updateStatus(); draw();
+  } catch (e) {
+    $("camErr").textContent = e && e.name === "NotAllowedError"
+      ? "Accesso alla fotocamera negato. Riattivalo nelle impostazioni del browser per questo sito."
+      : "Fotocamera non disponibile. Apri la pagina con Chrome o Safari.";
+  }
+}
+$("btnCam").onclick = startCamera;
+addEventListener("resize", draw);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && running && video.paused) video.play().catch(() => {}); });
+
+/* ---------- tocco ---------- */
+overlay.addEventListener("click", ev => {
+  if (busy) return;
+  if (!marker) { if (!items.length) return; toast("Marker fuori vista: avvicinati e premi Identifica."); return; }
+  const sx = (ev.clientX - view.ox) / view.s, sy = (ev.clientY - view.oy) / view.s, [x, y] = apply(marker.Hinv, sx, sy);
+  if (fixing) {
+    fixing.x = x; fixing.y = y; save(); const sg = fixing.sigla || fixing.tipo; fixing = null; banner(null); draw(); updateStatus();
+    toast((sg || "Componente") + " spostato."); return;
+  }
+  let best = null, area = Infinity;
+  items.forEach(i => { if (Math.abs(x - i.x) <= i.w / 2 + 4 && Math.abs(y - i.y) <= i.h / 2 + 4 && i.w * i.h < area) { best = i; area = i.w * i.h; } });
+  if (best) openItem(best); else closeSheet();
+});
+
+/* ================= Claude ================= */
+function needKey() {
+  if (settings.key) return false;
+  openSettings(); $("setInfo").textContent = "Per il riconoscimento automatico inserisci una chiave API Anthropic.";
+  return true;
+}
+function frameBlob(src, sw, sh, maxSide) {
+  const k = Math.min(1, maxSide / Math.max(sw, sh)), w = Math.round(sw * k), h = Math.round(sh * k);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(src, 0, 0, w, h);
+  return new Promise(r => c.toBlob(b => r({ blob: b, w, h, canvas: c }), "image/jpeg", .85));
+}
+const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
+async function askClaude(blob, prompt, maxTokens) {
+  const data = await toB64(blob);
+  let r;
+  try {
+    r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": settings.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: settings.model, max_tokens: maxTokens, messages: [{ role: "user", content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data } }, { type: "text", text: prompt } ] }] })
+    });
+  } catch (e) { throw new Error("Connessione assente: controlla la rete e riprova."); }
+  if (!r.ok) {
+    if (r.status === 401) throw new Error("Chiave API non valida: controllala nelle impostazioni.");
+    if (r.status === 429 || r.status === 529) throw new Error("Servizio occupato: riprova tra qualche secondo.");
+    if (r.status === 404) throw new Error("Modello non disponibile per questa chiave: scegline un altro nelle impostazioni.");
+    let msg = ""; try { msg = (await r.json()).error.message; } catch (e) {}
+    throw new Error("Errore del servizio (" + r.status + ")" + (msg ? ": " + msg : "."));
+  }
+  const d = await r.json();
+  const text = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("Risposta non leggibile: riprova.");
+  return JSON.parse(text.slice(a, b + 1));
+}
+const sigleList = SIGLE.join(", ");
+
+/* ---------- configurazione automatica del quadro ---------- */
+async function configureFrom(src, sw, sh) {
+  if (needKey()) return;
+  const corners = detectNow(src, sw, sh);
+  if (!corners) { toast("Nella foto non vedo il marker. Inquadra il quadro con il marker intero e ben illuminato.", 5000); return; }
+  const pose = poseFrom(corners); if (!pose) return;
+  setBusy(true, "Analizzo il quadro, ci vuole circa mezzo minuto…");
+  try {
+    const { blob } = await frameBlob(src, sw, sh, 1568);
+    const prompt =
+`Sei un tecnico che documenta un quadro elettrico (progetto ${PANEL.code}, ${PANEL.name}). L'immagine mostra l'interno del quadro; il quadrato bianco e nero è un marker di riferimento, ignoralo.
+Individua ogni componente montato su guida DIN o piastra: interruttori magnetotermici e differenziali, sezionatori, portafusibili, contattori, relè, avviatori motore, inverter, alimentatori, moduli PLC, switch di rete, filtri. Per le morsettiere crea un solo elemento per ogni fila. Ignora canaline e cavi.
+Per ciascun componente indica:
+- x0,y0,x1,y1: riquadro stretto attorno al corpo del componente, interi da 0 a 1000 rispetto a larghezza e altezza dell'immagine
+- sigla: la sigla scritta sulla targhetta del componente, SOLO se la leggi davvero nell'immagine, altrimenti null. Non dedurla dalla posizione.
+- tipo: tipo di componente in italiano, breve
+- marca, modello: solo se leggibili o riconoscibili con certezza, altrimenti null
+- stato_visibile: leva su ON o OFF, LED accesi e colore, oppure null
+Sigle presenti nello schema elettrico: ${sigleList}.
+Rispondi solo con JSON: {"componenti":[{"x0":0,"y0":0,"x1":0,"y1":0,"sigla":null,"tipo":"","marca":null,"modello":null,"stato_visibile":null}]}`;
+    const res = await askClaude(blob, prompt, 8000);
+    const list = Array.isArray(res.componenti) ? res.componenti.slice(0, 120) : [];
+    let added = 0, withSigla = 0;
+    list.forEach(c => {
+      const v = ["x0","y0","x1","y1"].map(k => Number(c[k]));
+      if (!v.every(isFinite) || v[2] <= v[0] || v[3] <= v[1]) return;
+      const pts = [[v[0], v[1]], [v[2], v[1]], [v[2], v[3]], [v[0], v[3]]].map(p => apply(pose.Hinv, p[0] / 1000 * sw, p[1] / 1000 * sh));
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const it = { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2,
+        w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys),
+        sigla: normSigla(c.sigla) || null, tipo: str(c.tipo), marca: str(c.marca), modello: str(c.modello), stato: str(c.stato_visibile) };
+      if (!validItem(it) || it.w > 1500 || it.h > 1500) return;
+      mergeItem(it); added++; if (it.sigla && inSchema(it.sigla)) withSigla++;
+    });
+    save(); draw(); updateStatus();
+    toast(added ? "Trovati " + added + " componenti, " + withSigla + " collegati allo schema. Per leggere più sigle, ripeti da più vicino: le zone si sommano." : "Non ho trovato componenti in questa immagine.", 6500);
+  } catch (e) { toast(e.message || "Analisi non riuscita.", 5500); }
+  finally { setBusy(false); }
+}
+function str(v) { return typeof v === "string" && v.trim() ? v.trim().slice(0, 160) : null; }
+function mergeItem(n) {
+  const i = items.findIndex(o => (n.sigla && o.sigla === n.sigla) || Math.hypot(o.x - n.x, o.y - n.y) < Math.max(10, Math.min(o.w, n.w) * .5));
+  if (i >= 0) { const o = items[i]; n.id = o.id; if (!n.sigla && o.sigla) n.sigla = o.sigla; ["marca","modello"].forEach(k => { if (!n[k] && o[k]) n[k] = o[k]; }); items[i] = n; }
+  else items.push(n);
+}
+$("btnConfig").onclick = () => {
+  if (!running) return;
+  if (!marker) { toast("Inquadra prima il quadro con il marker visibile."); return; }
+  configureFrom(video, video.videoWidth, video.videoHeight);
+};
+$("btnUpload").onclick = () => { if (!needKey()) $("fileIn").click(); };
+$("fileIn").onchange = e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  const img = new Image(); img.onload = () => { configureFrom(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(img.src); };
+  img.src = URL.createObjectURL(f);
+};
+
+/* ---------- identifica (anche senza marker, anche fuori schema) ---------- */
+$("btnIdentify").onclick = async () => {
+  if (!running || needKey()) return;
+  const sw = video.videoWidth, sh = video.videoHeight; if (!sw) return;
+  // con il marker visibile prova prima il componente al centro dello schermo
+  setBusy(true, "Riconosco il componente al centro…");
+  try {
+    const crop = cropCenter(sw, sh);
+    const { blob } = await frameBlob(crop, crop.width, crop.height, 1400);
+    const prompt =
+`Foto di un componente all'interno di un quadro elettrico industriale. Concentrati sul componente al centro dell'immagine.
+Restituisci solo JSON:
+{"sigla":null,"tipo":"","marca":null,"modello":null,"codice":null,"funzione":"","dati_principali":[["voce","valore"]],"stato_visibile":null,"anomalie_visibili":null,"controlli_suggeriti":[""],"confidenza":0.0}
+Regole: "sigla" solo se leggi davvero la targhetta del componente (sigle dello schema di questo quadro: ${sigleList}). "dati_principali" solo con dati che leggi sull'etichetta o che conosci con certezza per quel modello esatto, massimo 8 voci. "stato_visibile": posizione della leva, LED accesi e colore, valori su display. "anomalie_visibili": segni di surriscaldamento, morsetti allentati, cavi danneggiati, oppure null. "controlli_suggeriti": massimo 4 verifiche pratiche per un elettricista. Scrivi in italiano. Se non sei sicuro di un dato, metti null.`;
+    const res = await askClaude(blob, prompt, 2000);
+    const sg = normSigla(res.sigla);
+    if (sg && inSchema(sg)) {
+      const known = items.find(i => i.sigla === sg);
+      openItem(known || { id: "tmp-" + sg, sigla: sg, tipo: str(res.tipo) }, res);
+    } else openGeneric(res);
+  } catch (e) { toast(e.message || "Riconoscimento non riuscito.", 5500); }
+  finally { setBusy(false); }
+};
+function cropCenter(sw, sh) {
+  const side = Math.min(sw, sh) * .75, c = document.createElement("canvas");
+  c.width = Math.round(side); c.height = Math.round(side);
+  c.getContext("2d").drawImage(video, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, side, side);
+  return c;
+}
+
+/* ================= schede ================= */
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const wires = l => { const f = document.createDocumentFragment(); l.forEach(w => f.appendChild(el("span", "wire", w))); return f; };
+function row(dl, k, v) { dl.appendChild(el("dt", null, k)); const dd = el("dd"); typeof v === "string" ? dd.textContent = v : dd.appendChild(v); dl.appendChild(dd); }
+function headBlock(body, tagText, title, sub) {
+  const h = el("div", "head"); if (tagText) h.appendChild(el("span", "tag", tagText));
+  const t = el("div"); const h2 = el("h2", null, title); h2.id = "sTitle"; t.appendChild(h2); if (sub) t.appendChild(el("p", null, sub)); h.appendChild(t);
+  const x = el("button", "close", "×"); x.setAttribute("aria-label", "Chiudi"); x.onclick = closeSheet; h.appendChild(x);
+  body.appendChild(h);
+}
+function visionBlock(body, v, fallbackState) {
+  const stato = v ? str(v.stato_visibile) : fallbackState, anom = v ? str(v.anomalie_visibili) : null;
+  if (!stato && !anom) return;
+  const n = el("div", anom ? "alert" : "note"); n.appendChild(el("strong", null, "Visto dalla fotocamera"));
+  if (stato) n.appendChild(el("div", null, stato));
+  if (anom) n.appendChild(el("div", null, "Possibile anomalia: " + anom));
+  body.appendChild(n);
+}
+function openItem(item, vision) {
+  closeSettings(); openId = item.id; draw();
+  const body = $("sheetBody"); body.textContent = "";
+  const sg = normSigla(item.sigla), s = SCHEMA[sg];
+  if (!s) { openGenericItem(item); return; }
+  headBlock(body, sg, s.title, s.sub + ", foglio " + s.sheet);
+  visionBlock(body, vision, item.stato);
+  if (s.trip) {
+    const st = sim[sg] || "ok", key = st.startsWith("run") ? "run" : st;
+    const box = el("div", "state"); box.dataset.s = key;
+    const txt = { ok: ["Pronto", "Nessun allarme"], run: ["In marcia", "Comando attivo da PLC"], fault: ["Scatto termico", "Ingresso " + s.trip + " attivo"] }[key];
+    const d = el("div"); d.append(el("b", null, txt[0]), el("small", null, txt[1])); box.append(el("i", "lamp"), d); body.appendChild(box);
+    const simBox = el("div", "sim"); simBox.appendChild(el("span", null, "Stato simulato: in produzione arriverà dal PLC"));
+    [["ok", "Pronto"], ["run", "In marcia"], ["fault", "Scatto termico"]].forEach(([k, l]) => {
+      const b = el("button", null, l); b.setAttribute("aria-pressed", key === k); b.onclick = () => { sim[sg] = k; openItem(item, vision); }; simBox.appendChild(b);
+    });
+    body.appendChild(simBox);
+    if (key === "fault") {
+      const a = el("div", "alert"); a.appendChild(el("strong", null, "Cosa controllare")); const ol = el("ol");
+      ["LED o segnalazione di guasto sul componente " + sg + ".", "Assorbimento del motore e taratura della protezione.", "Blocchi meccanici o sforzi anomali sull’utenza: " + s.title.toLowerCase() + ".", "Prima di intervenire sulla potenza: sezionare, bloccare e verificare l’assenza di tensione (CEI 11-27)."]
+        .forEach(t => ol.appendChild(el("li", null, t)));
+      a.appendChild(ol); body.appendChild(a);
+    }
+  }
+  if (s.io.length) {
+    body.appendChild(el("h3", null, "Collegamenti da schema"));
+    const dl = el("dl"); s.io.forEach(([k, w]) => { const sp = el("span"); sp.appendChild(wires(w)); row(dl, k, sp); }); body.appendChild(dl);
+  }
+  if (s.part) {
+    body.appendChild(el("h3", null, s.part.maker + " " + s.part.model));
+    body.appendChild(el("p", "foot", s.part.type + ", art. " + s.part.item));
+    const dl = el("dl"); s.part.specs.forEach(([k, v]) => row(dl, k, v)); body.appendChild(dl);
+  } else if (vision && (vision.marca || vision.modello)) {
+    body.appendChild(el("h3", null, "Componente riconosciuto"));
+    const dl = el("dl"); [["Marca", vision.marca], ["Modello", vision.modello], ["Codice", vision.codice]].forEach(([k, v]) => str(v) && row(dl, k, str(v)));
+    specRows(dl, vision.dati_principali); body.appendChild(dl);
+  }
+  if (vision) checks(body, vision.controlli_suggeriti);
+  actions(body, item, s.part && s.part.link);
+  openSheet();
+}
+function specRows(dl, list) { (Array.isArray(list) ? list : []).slice(0, 8).forEach(r => { if (Array.isArray(r) && str(r[0]) && str(String(r[1] ?? ""))) row(dl, str(r[0]), str(String(r[1]))); }); }
+function checks(body, list) {
+  const l = (Array.isArray(list) ? list : []).map(str).filter(Boolean).slice(0, 4); if (!l.length) return;
+  body.appendChild(el("h3", null, "Controlli suggeriti")); const ul = el("ul"); ul.style.paddingLeft = "20px"; ul.style.margin = "0";
+  l.forEach(t => ul.appendChild(el("li", null, t))); body.appendChild(ul);
+}
+function actions(body, item, link) {
+  const act = el("div", "actions");
+  if (link) { const a = el("a", "btn primary", "Scheda prodotto"); a.href = link; a.target = "_blank"; a.rel = "noopener"; act.appendChild(a); }
+  if (items.includes(item)) {
+    const mv = el("button", "btn", "Correggi posizione");
+    mv.onclick = () => { closeSheet(); fixing = item; openId = item.id; draw(); updateStatus();
+      banner("Tocca dove si trova " + (item.sigla || item.tipo || "il componente"), { onCancel: () => { fixing = null; banner(null); draw(); updateStatus(); } }); };
+    const del = el("button", "btn danger", "Rimuovi");
+    del.onclick = () => { items = items.filter(i => i !== item); save(); closeSheet(); updateStatus(); };
+    act.append(mv, del);
+  }
+  body.appendChild(act);
+}
+function openGenericItem(item) {
+  const body = $("sheetBody");
+  headBlock(body, item.sigla, item.tipo || "Componente", item.sigla ? "Sigla non presente nello schema caricato" : "Sigla non letta");
+  visionBlock(body, null, item.stato);
+  const dl = el("dl"); [["Tipo", item.tipo], ["Marca", item.marca], ["Modello", item.modello]].forEach(([k, v]) => v && row(dl, k, v));
+  if (dl.children.length) body.appendChild(dl);
+  body.appendChild(el("p", "foot", "Per dati più completi avvicinati al componente e premi Identifica."));
+  actions(body, item); openSheet();
+}
+function openGeneric(v) {
+  closeSettings(); openId = null; draw();
+  const body = $("sheetBody"); body.textContent = "";
+  const title = str(v.tipo) || "Componente non riconosciuto";
+  const sub = [str(v.marca), str(v.modello)].filter(Boolean).join(" ");
+  headBlock(body, normSigla(v.sigla) || null, title, sub || (str(v.funzione) ? null : "Avvicinati e riprova con più luce"));
+  if (str(v.funzione)) body.appendChild(el("p", null, str(v.funzione)));
+  visionBlock(body, v);
+  const dl = el("dl"); if (str(v.codice)) row(dl, "Codice", str(v.codice)); specRows(dl, v.dati_principali);
+  if (dl.children.length) { body.appendChild(el("h3", null, "Dati")); body.appendChild(dl); }
+  checks(body, v.controlli_suggeriti);
+  const conf = Number(v.confidenza);
+  body.appendChild(el("p", "foot", "Informazioni dal riconoscimento visivo" + (isFinite(conf) ? " (affidabilità " + Math.round(conf * 100) + "%)" : "") + ": verifica sempre sulla targhetta e sul datasheet del produttore."));
+  openSheet();
+}
+function openSheet() { $("toast").classList.remove("show"); $("sheet").classList.add("open"); $("sheetBody").parentElement.scrollTop = 0; $("hint").classList.add("hidden"); }
+function closeSheet() { $("sheet").classList.remove("open"); openId = null; $("hint").classList.remove("hidden"); draw(); }
+
+/* ---------- impostazioni ---------- */
+function openSettings() { closeSheet(); $("apiKey").value = settings.key; $("model").value = settings.model; $("setInfo").textContent = ""; $("settings").classList.add("open"); }
+function closeSettings() { $("settings").classList.remove("open"); }
+$("btnSettings").onclick = openSettings;
+$("setClose").onclick = closeSettings;
+$("setSave").onclick = () => {
+  settings.key = $("apiKey").value.trim(); settings.model = $("model").value;
+  try { localStorage.setItem("quadro-ar-key", settings.key); localStorage.setItem("quadro-ar-model", settings.model); } catch (e) {}
+  closeSettings(); toast(settings.key ? "Impostazioni salvate." : "Chiave rimossa.");
+};
+$("setReset").onclick = () => { items = []; save(); closeSettings(); draw(); updateStatus(); toast("Configurazione del quadro cancellata."); };
+
+load(); updateStatus(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
